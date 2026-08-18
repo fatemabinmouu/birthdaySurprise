@@ -1,0 +1,648 @@
+@import 'tailwindcss';
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   These become Tailwind utilities automatically:
+   --color-ink → text-ink / bg-ink,  --font-display → font-display, etc.
+   ══════════════════════════════════════════════════════════════════════════ */
+@theme {
+  /* Palette — warm stationery. No gradients anywhere in this file. */
+  --color-paper: #f7f1ec; /* page — pale warm stationery       */
+  --color-paper-2: #f2e9e2; /* raised paper, envelope flap       */
+  --color-blush: #ebd9d1; /* dusty blush wash                  */
+  --color-rose: #c08a82; /* clay-rose accent (wax, petals)    */
+  --color-gold: #a8834b; /* antique brass — accents only      */
+  --color-ink: #2a2422; /* warm brown-black — all body copy  */
+  --color-ink-soft: #6b605b; /* secondary copy                    */
+  --color-ink-faint: #a79c96; /* hairlines, folio marks            */
+
+  /* Typefaces — three faces, three jobs. */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-caption: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BASE
+   ══════════════════════════════════════════════════════════════════════════ */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    font-synthesis-weight: none;
+  }
+
+  /* Selection in blush rather than the browser's blue. */
+  ::selection {
+    background-color: var(--color-blush);
+    color: var(--color-ink);
+  }
+
+  /* Keyboard focus stays visible everywhere — quality floor, not decoration. */
+  :focus-visible {
+    outline: 1.5px solid var(--color-gold);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Lenis requirements. Kept inline so there's no extra CSS import to break. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  html.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  html.lenis-stopped body {
+    overflow: hidden;
+  }
+
+  /* Scroll lock while the envelope is still closed. Belt and braces, so it
+     holds even when Lenis is disabled (reduced-motion). Safe to use
+     overflow here: nothing has been scrolled yet, so there's no scroll
+     position to lose. */
+  html.is-locked,
+  html.is-locked body {
+    overflow: hidden;
+    height: 100%;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  /* The lighter hold, used while a photograph is open full screen. No
+     overflow and no height change — setting overflow:hidden on the root
+     scroller mid-page can reset scrollTop in some browsers, and closing a
+     photo only to find yourself back at the envelope would be a bad
+     surprise. touch-action alone stops the page moving underneath. */
+  html.is-held,
+  html.is-held body {
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  /* Reveal targets start hidden — but ONLY when JS has booted (main.jsx adds
+     .reveal-on) and the visitor hasn't asked for reduced motion. Without both
+     conditions the content is simply visible, so it can never get stuck.
+
+     Deliberately no `will-change` here: there are a few hundred of these on
+     the page once the letter is split into words, and leaving a compositing
+     layer behind on each one costs far more on a phone than the tween saves. */
+  @media (prefers-reduced-motion: no-preference) {
+    html.reveal-on [data-reveal],
+    html.reveal-on [data-word] {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   COMPONENTS
+   Everything here sits in the `components` layer, so any Tailwind utility
+   in the markup still wins. That's deliberate — it keeps padding/type
+   utilities from silently losing to these classes.
+   ══════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* Full-viewport section, with a fallback for browsers that don't know svh.
+     Tailwind's min-h-[100svh] emits no fallback, and a collapsed hero is a
+     bad first impression. */
+  .screen {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
+  /* ── Type roles ──────────────────────────────────────────────────────── */
+
+  /* Display: Fraunces with its optical-size, SOFT and WONK axes dialled in.
+     WONK 1 turns on the splayed, slightly off-kilter letterforms — it's the
+     reason this doesn't read as stock Playfair. */
+  .t-display {
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 132, 'SOFT' 60, 'WONK' 1;
+    font-weight: 300;
+    line-height: 0.92;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  /* Smaller display sizes need a lower optical size and no wonk, or they get
+     noisy at caption scale. */
+  .t-display-sm {
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 28, 'SOFT' 40, 'WONK' 0;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  /* Folio marks and eyebrows — the structural labels. */
+  .t-folio {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  /* Captions and marginalia — Cormorant, italic, only ever small. */
+  .t-caption {
+    font-family: var(--font-caption);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    color: var(--color-ink-soft);
+  }
+
+  /* Letter body — the one place with truly generous leading. */
+  .t-letter {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.95;
+    letter-spacing: 0.003em;
+    color: var(--color-ink);
+  }
+  @media (min-width: 768px) {
+    .t-letter {
+      font-size: 1.1875rem;
+      line-height: 2.05;
+    }
+  }
+
+  /* Drop cap. A real floated element rather than ::first-letter, for two
+     reasons: the letter's first line is split into animated word spans, which
+     ::first-letter can't reach into — and this way the cap can be animated
+     itself. Transforms don't affect float layout, so it scales in without
+     shifting a single line of text. */
+  .drop-cap-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 120, 'SOFT' 60, 'WONK' 1;
+    font-weight: 300;
+    font-size: 4.3em;
+    line-height: 0.86;
+    margin: 0.03em 0.07em 0 0;
+    color: var(--color-gold);
+    transform-origin: left bottom;
+  }
+
+  /* ── Material ────────────────────────────────────────────────────────── */
+
+  /* Paper grain. Fixed, multiplied over everything, almost invisible —
+     you notice it if it's removed, not while it's there. */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* The margin rail — one hairline down the whole page, doubling as the
+     reading progress indicator. Pure structure. Each step sits roughly
+     halfway between the page edge and the text, so it reads as a margin rule
+     rather than a stray border. The translucency is baked into the colour so
+     the gold fill inside it can be its own weight. */
+  .rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 1.25rem;
+    width: 1px;
+    z-index: 20;
+    pointer-events: none;
+    background-color: rgba(167, 156, 150, 0.32);
+  }
+  @media (min-width: 768px) {
+    .rail {
+      left: 3.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .rail {
+      left: 5.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .rail {
+      left: 7vw;
+    }
+  }
+
+  /* How far down the letter she's read. Grows from the top. */
+  .rail-fill {
+    position: absolute;
+    inset: 0;
+    transform-origin: top center;
+    background-color: rgba(168, 131, 75, 0.6);
+  }
+
+  .hairline {
+    height: 1px;
+    background-color: var(--color-ink-faint);
+    opacity: 0.4;
+  }
+
+  /* ── The mask ─────────────────────────────────────────────────────────
+     Type rises out from behind its own edge rather than fading in. A fade
+     makes large serif type look like it's loading; a mask makes it look like
+     it's arriving. Used for every heading, her name, and the signatures.
+
+     Two reasons this is clip-path and not the usual overflow: hidden.
+
+     Baseline. Any box whose overflow isn't visible has its baseline
+     synthesised from the bottom margin edge, which would stop the reasons'
+     numerals sitting on the first line of their sentence. clip-path clips
+     without touching layout.
+
+     Descenders. The clip has to sit slightly below the box or the tail of a
+     'y' is shaved off at rest — and the room has to scale with the type. A
+     percentage is measured against the box itself, so one value works from
+     an 11px folio mark to a 12rem name. The children rise from 112%, which
+     is past the 8% of slack, so nothing peeks out underneath.
+
+     Named mask-rise, not mask: Tailwind v4 owns the mask-* namespace, and a
+     generated utility would sit in a later layer and win. */
+  .mask-rise {
+    display: block;
+    clip-path: inset(-100% -10% -8% -10%);
+  }
+
+  /* ── Envelope ────────────────────────────────────────────────────────── */
+  .env-stage {
+    perspective: 1500px;
+    perspective-origin: 50% 30%;
+  }
+
+  .env {
+    position: relative;
+    width: min(78vw, 25rem);
+    aspect-ratio: 3 / 2;
+    transform-style: preserve-3d;
+  }
+
+  /* Interior — what you see once the flap is up. */
+  .env-inside {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    border-radius: 3px;
+    background-color: #e9ded6;
+    box-shadow: inset 0 14px 26px -12px rgba(42, 36, 34, 0.4);
+  }
+
+  /* The card that rises out. */
+  .env-card {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 8%;
+    bottom: 8%;
+    z-index: 20;
+    border-radius: 2px;
+    background-color: #fdfaf7;
+    box-shadow:
+      0 1px 0 rgba(42, 36, 34, 0.06),
+      0 22px 40px -26px rgba(42, 36, 34, 0.45);
+  }
+
+  /* Front pocket, with the V notch the flap tucks into. */
+  .env-front {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    border-radius: 3px;
+    background-color: var(--color-paper-2);
+    clip-path: polygon(0 30%, 50% 74%, 100% 30%, 100% 100%, 0 100%);
+    box-shadow: 0 26px 50px -28px rgba(42, 36, 34, 0.5);
+  }
+
+  /* Faint creases where the side flaps fold — sells it as a real object. */
+  .env-crease {
+    position: absolute;
+    inset: 0;
+    z-index: 31;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .env-flap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 74%;
+    transform-origin: top center;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    background-color: #efe4dc;
+    border-radius: 3px 3px 0 0;
+  }
+
+  /* ── Wax seal ─────────────────────────────────────────────────────────
+     Two halves and a monogram. On tap the monogram fades, the halves crack
+     apart and fall. Sits on the front pocket at the notch, so it never ends
+     up upside-down when the flap swings open. */
+  .seal-wrap {
+    position: absolute;
+    left: 50%;
+    top: 74%;
+    z-index: 35;
+    width: 3rem;
+    height: 3rem;
+    margin-left: -1.5rem;
+    margin-top: -1.5rem;
+  }
+
+  /* clip-path is applied in the element's own coordinates, before transform —
+     so each half stays a clean semicircle however far it rotates. */
+  .seal-half {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: var(--color-rose);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      inset 0 -2px 5px rgba(42, 36, 34, 0.3),
+      0 4px 10px -3px rgba(42, 36, 34, 0.4);
+  }
+  .seal-half--l {
+    clip-path: inset(0 50.5% 0 0);
+  }
+  .seal-half--r {
+    clip-path: inset(0 0 0 50.5%);
+  }
+
+  .seal-mark {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 32, 'SOFT' 60, 'WONK' 1;
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: #fbf3ef;
+    opacity: 0.92;
+  }
+
+  /* ── Photographs ─────────────────────────────────────────────────────── */
+  .frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--color-blush);
+    /* Warm-tinted shadow, never grey. */
+    box-shadow: 0 22px 45px -28px rgba(42, 36, 34, 0.42);
+  }
+
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The zoom on hover and tap. Deliberately CSS and not Framer: the
+     photograph itself is a layout-projected node (it flies out to full
+     screen), and an animated scale on one of its ancestors is exactly how
+     that flight ends up distorted. */
+  @media (prefers-reduced-motion: no-preference) {
+    .frame img {
+      transition: transform 0.9s var(--ease-out-expo);
+    }
+    .group:hover .frame img {
+      transform: scale(1.045);
+    }
+    .group:active .frame img {
+      transform: scale(1.03);
+    }
+  }
+
+  /* Placeholder state — should look composed, not broken. */
+  .frame-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--color-blush);
+  }
+  .frame-empty::after {
+    content: '';
+    position: absolute;
+    inset: 0.6rem;
+    border: 1px solid rgba(42, 36, 34, 0.12);
+  }
+
+  /* The small mark that says "this opens". Appears on hover with a pointer;
+     stays quietly visible on touch, where there's no hover to discover it. */
+  .photo-chip {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 9999px;
+    color: var(--color-ink-soft);
+    background-color: rgba(247, 241, 236, 0.86);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.5s var(--ease-out-expo),
+      transform 0.5s var(--ease-out-expo);
+  }
+  .group:hover .photo-chip,
+  .group:focus-visible .photo-chip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (hover: none) {
+    .photo-chip {
+      opacity: 0.9;
+      transform: none;
+    }
+  }
+
+  /* ── Full-screen photograph ──────────────────────────────────────────
+     Paper, not black. The whole site is one continuous sheet, and punching
+     to a dark overlay would break the object — a print on a cream mat is
+     also simply the better way to look at a photograph. */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    background-color: rgba(247, 241, 236, 0.96);
+    backdrop-filter: blur(18px);
+  }
+
+  .lightbox-img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 2px;
+    box-shadow: 0 40px 80px -40px rgba(42, 36, 34, 0.45);
+  }
+
+  /* ── Candle ──────────────────────────────────────────────────────────
+     Two nested groups, one transform each. The inner one flickers forever;
+     the outer one snuffs out on tap. Stacking both on a single node means
+     the keyframes and the transition overwrite each other and the flame
+     jumps at the moment it's supposed to be most convincing.
+
+     transform-box: fill-box is what lets the flame scale from its own base
+     rather than from the SVG's origin, which is what stops it sliding
+     sideways as it moves. Both are CSS rather than JS on purpose: the
+     reduced-motion block at the top of this file then flattens the whole
+     thing for free. */
+  .flame-flicker,
+  .flame-snuff {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flame-flicker {
+      animation: flicker 3.6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes flicker {
+    0%,
+    100% {
+      transform: scale(1, 1) rotate(0deg);
+    }
+    22% {
+      transform: scale(0.97, 1.07) rotate(1.4deg);
+    }
+    48% {
+      transform: scale(1.05, 0.93) rotate(-1.7deg);
+    }
+    74% {
+      transform: scale(0.98, 1.03) rotate(0.8deg);
+    }
+  }
+
+  /* Gravity-ish easing on the way out — a flame doesn't ease politely. */
+  .flame-snuff {
+    transition:
+      transform 0.42s cubic-bezier(0.4, 0, 1, 1),
+      opacity 0.42s linear;
+  }
+  .flame-snuff.is-out {
+    transform: scale(0.4, 0.05);
+    opacity: 0;
+  }
+
+  .glow {
+    transition: opacity 0.55s linear;
+  }
+  .glow.is-out {
+    opacity: 0;
+  }
+
+  /* ── Numerals ────────────────────────────────────────────────────────── */
+  /* Plain 1–8, not zero-padded 01/02 — the padding is the template tell. */
+  .reason-num {
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 90, 'SOFT' 60, 'WONK' 1;
+    font-weight: 300;
+    font-size: 2.75rem;
+    line-height: 1;
+    color: var(--color-gold);
+    opacity: 0.55;
+    font-variant-numeric: lining-nums;
+  }
+  @media (min-width: 768px) {
+    .reason-num {
+      font-size: 4rem;
+    }
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ── Round controls ──────────────────────────────────────────────────── */
+  .icon-btn {
+    width: 2.875rem;
+    height: 2.875rem;
+    border-radius: 9999px;
+    display: grid;
+    place-items: center;
+    color: var(--color-ink-soft);
+    background-color: rgba(247, 241, 236, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(42, 36, 34, 0.14);
+    transition:
+      color 0.35s var(--ease-out-expo),
+      border-color 0.35s var(--ease-out-expo);
+  }
+  .icon-btn:hover {
+    color: var(--color-ink);
+    border-color: rgba(42, 36, 34, 0.3);
+  }
+  .icon-btn:disabled {
+    opacity: 0.3;
+  }
+
+  .music-btn {
+    position: fixed;
+    right: 1.1rem;
+    bottom: 1.1rem;
+    z-index: 50;
+  }
+  @media (min-width: 768px) {
+    .music-btn {
+      right: 1.75rem;
+      bottom: 1.75rem;
+    }
+  }
+
+  /* Utility: hide scrollbars on the horizontal photo strip. */
+  .no-bar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-bar::-webkit-scrollbar {
+    display: none;
+  }
+}
